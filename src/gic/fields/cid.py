@@ -43,3 +43,8 @@ class CIDField(Field):
     @staticmethod
     def generate(required_value):
         raise NotImplementedError("CID generation is not supported")
+
+    @staticmethod
+    def sort_values(values: list[str]) -> list[str]:
+        """Custom sort CIDs by their numeric integer component."""
+        return sorted(values, key=lambda x: int(x[3:]))  # Sort by integer after "CID"

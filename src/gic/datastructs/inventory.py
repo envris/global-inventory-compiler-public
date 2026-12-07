@@ -519,6 +519,10 @@ class Inventory:
                     if sid_int not in used_sids:
                         ordered_sids.append(sid_int)
                         used_sids.add(sid_int)
+        # Preserve substances that have no identifier in any specified field.
+        for sid in self.get_sids():
+            if sid not in used_sids:
+                ordered_sids.append(sid)
         # Update with new positions
         new_data: list[AssociatedValues | None] = []
         self.__identifiers.wipe_sids()

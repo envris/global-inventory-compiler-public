@@ -32,6 +32,12 @@ cid_test_cases = FieldTestCases(
         ("456789", "CID456789"),
     ],
     generated=[],
+    sort_values=[
+        (
+            ["CID10", "CID2", "CID1"],
+            ["CID1", "CID2", "CID10"],
+        ),
+    ],
 )
 
 

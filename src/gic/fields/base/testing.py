@@ -15,3 +15,6 @@ class FieldTestCases:
     generated: list[tuple] = field(
         default_factory=list
     )  # (required_value, expected_output)
+    sort_values: list[tuple[list, list]] = field(
+        default_factory=list
+    )  # (input_values, expected_values)

@@ -116,6 +116,16 @@ class Field:
                     f"Generated value {test_output} does not match "
                     f"expected {expected_output}"
                 )
+        for values, expected_output in test_cases.sort_values:
+            test_output = self.sort_values(values)
+            logging.debug(
+                f"Testing sort_values: input={values}, expected={expected_output}"
+            )
+            if test_output != expected_output:
+                raise AssertionError(
+                    f"Sorted values {test_output} do not match "
+                    f"expected {expected_output}"
+                )
         return True
 
     @staticmethod

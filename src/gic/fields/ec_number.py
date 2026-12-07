@@ -74,7 +74,6 @@ class ECNumberField(Field):
         if isinstance(value, str) and "-" in value:
             return value
         # Handle EC Numbers without hyphens
-        # pylint: disable=duplicate-code
         if isinstance(value, str):
             try:
                 value = int(value)
@@ -88,8 +87,3 @@ class ECNumberField(Field):
     @staticmethod
     def generate(required_value):
         raise NotImplementedError("generate method not defined for EC Number field")
-
-    @staticmethod
-    def sort(values: list[str]) -> list[str]:
-        """Custom sort EC Numbers by numeric value."""
-        return sorted(values, key=lambda x: int(x.replace("-", "")))

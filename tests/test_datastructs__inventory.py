@@ -9,16 +9,19 @@ DATA_DICTS = [
     {
         "chemical_name": ["Formaldehyde"],
         "generic_id_1": ["Chem1a"],
+        "cid": ["CID712"],
         "list_tag": ["List 1"],
     },
     {
-        "chemical_name": ["DTT"],
+        "chemical_name": ["DDT"],
         "generic_id_1": ["Chem2a"],
+        "cid": ["CID3036"],
         "list_tag": ["List 1"],
     },
     {
         "chemical_name": ["Acetic acid"],
         "generic_id_1": ["Chem3a"],
+        "cid": ["CID176"],
         "list_tag": ["List 1"],
     },
     {
@@ -45,7 +48,7 @@ DATA_DICTS = [
         "list_tag": ["List 3"],
     },
     {
-        "chemical_name": ["DTT"],
+        "chemical_name": ["DDT"],
         "ec_number": ["200-024-3"],
         "list_tag": ["List 3"],
     },
@@ -57,17 +60,22 @@ DATA_DICTS = [
 ]
 
 
-@pytest.fixture(name="inventory")
-def fixture_inventory() -> Inventory:
-    """Basic inventory for testing."""
+def _inventory_from_data_dicts(data_dicts: list[dict]) -> Inventory:
+    """Build an inventory from a list of data dictionaries."""
     df = DataFrame()
-    for row_dict in DATA_DICTS:
+    for row_dict in data_dicts:
         ad = AssociatedValues(row_dict)
         ad.clean()
         df.append(ad)
-    inv = Inventory()
-    inv.import_from_data_frame(df)
-    return inv
+    inventory = Inventory()
+    inventory.import_from_data_frame(df)
+    return inventory
+
+
+@pytest.fixture(name="inventory")
+def fixture_inventory() -> Inventory:
+    """Basic inventory for testing."""
+    return _inventory_from_data_dicts(DATA_DICTS)
 
 
 def test_get_by_sids(inventory: Inventory):
@@ -203,6 +211,57 @@ def test_import_from_data_frame_aux_add_identifiers(inventory: Inventory):
     assert "CID1" in inventory.get_identifiers("cid")
     assert "CID1" in inventory.get_by_sids("cid", [1])
     assert "CID1" in inventory.get_by_sids("cid", [2])
+
+
+def test_order(inventory: Inventory):
+    """That the field-specific ordering is properly applied."""
+    assert "Formaldehyde" in inventory.get_by_sids("chemical_name", [1])
+    assert "DDT" in inventory.get_by_sids("chemical_name", [2])
+    assert "Acetic acid" in inventory.get_by_sids("chemical_name", [3])
+    inventory.order(["cid"])
+    assert "Formaldehyde" in inventory.get_by_sids("chemical_name", [2])  # CID712
+    assert "DDT" in inventory.get_by_sids("chemical_name", [3])  # CID3036
+    assert "Acetic acid" in inventory.get_by_sids("chemical_name", [1])  # CID176
+
+
+def test_order_multi_field(inventory: Inventory):
+    """Test that ordering falls back to secondary field if substance doesn't have first
+    identifier"""
+    data_dicts = [
+        {"chemical_name": ["Formaldehyde"], "cid": ["CID712"], "list_tag": ["List 1"]},
+        {"chemical_name": ["DDT"], "list_tag": ["List 1"]},
+        {"chemical_name": ["Acetic acid"], "list_tag": ["List 1"]},
+    ]
+    inventory = _inventory_from_data_dicts(data_dicts)
+    assert "Formaldehyde" in inventory.get_by_sids("chemical_name", [1])
+    assert "Acetic acid" in inventory.get_by_sids("chemical_name", [3])
+    inventory.order(["cid", "chemical_name"])
+    assert "Formaldehyde" in inventory.get_by_sids("chemical_name", [1])
+    assert "Acetic acid" in inventory.get_by_sids("chemical_name", [2])
+
+
+def test_order_preserves_substances_with_unspecified_identifier_fields():
+    """Test that substances without the requested identifier fields are retained."""
+    data_dicts = [
+        {"chemical_name": ["Formaldehyde"], "list_tag": ["List 1"]},
+        {
+            "chemical_name": ["DDT"],
+            "ec_number": ["200-024-3"],
+            "list_tag": ["List 1"],
+        },
+        {
+            "chemical_name": ["Acetic acid"],
+            "generic_id_1": ["Chem3a"],
+            "cid": ["CID176"],
+            "list_tag": ["List 1"],
+        },
+    ]
+    inventory = _inventory_from_data_dicts(data_dicts)
+    inventory.order(["cid"])
+    assert inventory.get_sids() == [1, 2, 3]
+    assert "Formaldehyde" in inventory.get_by_sids("chemical_name", [2])
+    assert "DDT" in inventory.get_by_sids("chemical_name", [3])
+    assert "Acetic acid" in inventory.get_by_sids("chemical_name", [1])
 
 
 def test_redact_identifier_type(inventory: Inventory):

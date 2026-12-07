@@ -147,8 +147,4 @@ def sort_values(field_name: str, values: list) -> list:
     :return: The sorted list of values.
     """
     field_class = get_field_by_name(field_name)
-    try:
-        return field_class.sort_values(values)
-    except NotImplementedError:
-        pass
-    return sorted(values)
+    return field_class.sort_values(values)
